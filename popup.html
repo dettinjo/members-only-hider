@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <img src="icons/icon.png" alt="Extension Logo" class="logo">
+      <h2>Members-Only Hider</h2>
+    </div>
+    
+    <div class="setting-row master-row">
+      <span class="setting-label">Master Enable</span>
+      <label class="switch">
+        <input type="checkbox" id="toggle_master" checked>
+        <span class="slider round"></span>
+      </label>
+    </div>
+
+    <div class="sub-settings-container" id="sub_settings">
+      <div class="settings-divider">Filter Locations</div>
+      
+      <div class="setting-row sub-row">
+        <span class="setting-label">Home Feed</span>
+        <label class="switch small-switch">
+          <input type="checkbox" id="toggle_home" checked>
+          <span class="slider round"></span>
+        </label>
+      </div>
+
+      <div class="setting-row sub-row">
+        <span class="setting-label">Subscriptions</span>
+        <label class="switch small-switch">
+          <input type="checkbox" id="toggle_subs" checked>
+          <span class="slider round"></span>
+        </label>
+      </div>
+
+      <div class="setting-row sub-row">
+        <span class="setting-label">Channel Pages</span>
+        <label class="switch small-switch">
+          <input type="checkbox" id="toggle_channel" checked>
+          <span class="slider round"></span>
+        </label>
+      </div>
+
+      <div class="setting-row sub-row">
+        <span class="setting-label">Search Results</span>
+        <label class="switch small-switch">
+          <input type="checkbox" id="toggle_search" checked>
+          <span class="slider round"></span>
+        </label>
+      </div>
+
+      <div class="setting-row sub-row">
+        <span class="setting-label">Video Sidebar</span>
+        <label class="switch small-switch">
+          <input type="checkbox" id="toggle_sidebar" checked>
+          <span class="slider round"></span>
+        </label>
+      </div>
+
+      <div class="setting-row sub-row">
+        <span class="setting-label">Playlists</span>
+        <label class="switch small-switch">
+          <input type="checkbox" id="toggle_playlists" checked>
+          <span class="slider round"></span>
+        </label>
+      </div>
+
+      <div class="setting-row sub-row">
+        <span class="setting-label">Explore & Trending</span>
+        <label class="switch small-switch">
+          <input type="checkbox" id="toggle_explore" checked>
+          <span class="slider round"></span>
+        </label>
+      </div>
+    </div>
+
+    <div class="reload-hint" id="reload_hint">
+      <p>Changes require a page reload to apply.</p>
+      <button id="reload_btn">Reload YouTube</button>
+    </div>
+
+    <div class="footer">
+      <small>Cleaning your Feed</small>
+      <div class="footer-links">
+        <a href="https://codeby.joeldettinger.de" target="_blank">codeby.joeldettinger.de</a>
+        <span class="separator">&bull;</span>
+        <a href="https://github.com/dettinjo/members-only-hider" target="_blank">GitHub</a>
+        <span class="separator">&bull;</span>
+        <a href="https://github.com/dettinjo/members-only-hider/issues" target="_blank">Feedback</a>
+      </div>
+    </div>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>
