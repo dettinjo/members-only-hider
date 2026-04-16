@@ -99,28 +99,84 @@ Object.defineProperty(window, 'ytInitialData', {
     configurable: true
 });
 
-// 2. Intercept window.fetch
-const originalFetch = window.fetch;
-window.fetch = async function(...args) {
-    const response = await originalFetch.apply(this, args);
-    
-    // Only intercept youtube internal browse/next APIs
-    const url = args[0];
-    if (typeof url === 'string' && (url.includes('/youtubei/v1/browse') || url.includes('/youtubei/v1/next') || url.includes('/youtubei/v1/search'))) {
-        try {
-            const clone = response.clone();
-            const data = await clone.json();
-            scrubMembers(data);
-            
-            return new Response(JSON.stringify(data), {
-                status: response.status,
-                statusText: response.statusText,
-                headers: response.headers
-            });
-        } catch (err) {
-            console.error("Interceptor error:", err);
-        }
+// 2. Intercept fetch Responses cleanly by patching Response.prototype
+// This ensures that Response metadata (.url, .status, .type etc.) are perfectly preserved.
+const originalResponseJson = Response.prototype.json;
+Response.prototype.json = async function() {
+    const data = await originalResponseJson.call(this);
+    if (this.url && (this.url.includes('/youtubei/v1/browse') || this.url.includes('/youtubei/v1/next') || this.url.includes('/youtubei/v1/search'))) {
+        scrubMembers(data);
     }
-    
-    return response;
+    return data;
 };
+
+const originalResponseText = Response.prototype.text;
+Response.prototype.text = async function() {
+    let text = await originalResponseText.call(this);
+    if (this.url && (this.url.includes('/youtubei/v1/browse') || this.url.includes('/youtubei/v1/next') || this.url.includes('/youtubei/v1/search'))) {
+        try {
+            const data = JSON.parse(text);
+            scrubMembers(data);
+            text = JSON.stringify(data);
+        } catch (e) {}
+    }
+    return text;
+};
+
+// 3. Intercept XMLHttpRequest
+const originalXhrOpen = XMLHttpRequest.prototype.open;
+XMLHttpRequest.prototype.open = function(method, url) {
+    this._interceptUrl = typeof url === 'string' ? url : (url ? url.href : '');
+    return originalXhrOpen.apply(this, arguments);
+};
+
+const originalXhrResponseText = Object.getOwnPropertyDescriptor(XMLHttpRequest.prototype, 'responseText');
+if (originalXhrResponseText) {
+    Object.defineProperty(XMLHttpRequest.prototype, 'responseText', {
+        get: function() {
+            if (this._scrubbedText !== undefined) return this._scrubbedText;
+            
+            let text = originalXhrResponseText.get.call(this);
+            if (this._interceptUrl && (this._interceptUrl.includes('/youtubei/v1/browse') || this._interceptUrl.includes('/youtubei/v1/next') || this._interceptUrl.includes('/youtubei/v1/search'))) {
+                try {
+                    const data = JSON.parse(text);
+                    scrubMembers(data);
+                    text = JSON.stringify(data);
+                    this._scrubbedText = text; // Cache to prevent repetitive expensive parsing
+                } catch (e) {}
+            }
+            return text;
+        },
+        configurable: true
+    });
+}
+
+const originalXhrResponse = Object.getOwnPropertyDescriptor(XMLHttpRequest.prototype, 'response');
+if (originalXhrResponse) {
+    Object.defineProperty(XMLHttpRequest.prototype, 'response', {
+        get: function() {
+            if (this._scrubbedResponse !== undefined) return this._scrubbedResponse;
+
+            let res = originalXhrResponse.get.call(this);
+            if (this._interceptUrl && (this._interceptUrl.includes('/youtubei/v1/browse') || this._interceptUrl.includes('/youtubei/v1/next') || this._interceptUrl.includes('/youtubei/v1/search'))) {
+                if (this.responseType === '' || this.responseType === 'text') {
+                    if (typeof res === 'string') {
+                        try {
+                            const data = JSON.parse(res);
+                            scrubMembers(data);
+                            res = JSON.stringify(data);
+                            this._scrubbedResponse = res;
+                        } catch (e) {}
+                    }
+                } else if (this.responseType === 'json') {
+                    if (res && typeof res === 'object') {
+                        scrubMembers(res);
+                        this._scrubbedResponse = res;
+                    }
+                }
+            }
+            return res;
+        },
+        configurable: true
+    });
+}
